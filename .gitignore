@@ -1,0 +1,19 @@
+# Python
+backend/venv/
+**/__pycache__/
+*.pyc
+
+# Env files (keep .env.example tracked)
+.env
+!.env.example
+
+# Node (frontend has its own too, this covers root-level tooling)
+node_modules/
+dist/
+dist-ssr/
+
+# OS / editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea

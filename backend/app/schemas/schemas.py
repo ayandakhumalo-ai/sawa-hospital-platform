@@ -1,5 +1,5 @@
 """Pydantic v2 schemas (Create/Update/Read variants) mirroring the ORM models."""
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional, List
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -179,10 +179,36 @@ class ClinicalNotesUpdate(BaseModel):
 
 class DischargeUpdate(BaseModel):
     discharge_summary: str
+    follow_up_date: Optional[date] = None
+
+
+class FollowUpUpdate(BaseModel):
+    follow_up_date: Optional[date] = None
+    follow_up_completed: Optional[bool] = None
 
 
 class AdmissionStatusUpdate(BaseModel):
     status: AdmissionStatus
+
+
+class PatientCreate(BaseModel):
+    race: Optional[str] = None
+    gender: Optional[str] = None
+    age: Optional[str] = None
+    hospital_id: int
+
+
+class AdmissionCreate(BaseModel):
+    # Either reference an existing patient...
+    patient_nbr: Optional[int] = None
+    # ...or supply demographics to register a new one inline.
+    race: Optional[str] = None
+    gender: Optional[str] = None
+    age: Optional[str] = None
+    hospital_id: int
+    admission_type_id: Optional[int] = None
+    admission_source_id: Optional[int] = None
+    reason: Optional[str] = None
 
 
 class AdmissionRead(BaseModel):
@@ -216,6 +242,8 @@ class AdmissionRead(BaseModel):
     diabetesMed: Optional[str] = None
     clinical_notes: Optional[str] = None
     discharge_summary: Optional[str] = None
+    follow_up_date: Optional[date] = None
+    follow_up_completed: bool = False
 
 
 class AdmissionDetailRead(AdmissionRead):

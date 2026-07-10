@@ -191,6 +191,15 @@ def ward_doctor_dashboard(
         Admission.status == AdmissionStatus.Admitted, Admission.discharge_date.isnot(None), func.date(Admission.discharge_date) <= today
     ).count()
 
+    follow_up_query = (
+        db.query(ClinicalRecord)
+        .join(Admission, Admission.encounter_id == ClinicalRecord.encounter_id)
+        .filter(ClinicalRecord.follow_up_date.isnot(None), ClinicalRecord.follow_up_date <= today, ClinicalRecord.follow_up_completed.is_(False))
+    )
+    if hospital_id is not None:
+        follow_up_query = follow_up_query.filter(Admission.hospital_id == hospital_id)
+    pending_follow_ups = follow_up_query.count()
+
     hospitals = {h.id: h.name for h in db.query(Hospital).all()}
     wards = {w.id: w for w in db.query(Ward).all()}
 
@@ -239,6 +248,7 @@ def ward_doctor_dashboard(
             "total_patients": total_patients,
             "new_admissions_today": new_admissions_today,
             "pending_discharges": pending_discharges,
+            "pending_follow_ups": pending_follow_ups,
         },
         "patients": patients,
     }

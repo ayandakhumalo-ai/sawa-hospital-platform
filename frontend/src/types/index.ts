@@ -87,6 +87,8 @@ export interface PatientAdmissionSummary {
   diabetesMed?: string
   clinical_notes?: string
   discharge_summary?: string
+  follow_up_date?: string | null
+  follow_up_completed?: boolean
 }
 
 export type AdmissionStatus = 'Waiting' | 'Admitted' | 'Discharged'
@@ -115,6 +117,19 @@ export interface Admission {
   diabetesMed?: string
   clinical_notes?: string
   discharge_summary?: string
+  follow_up_date?: string | null
+  follow_up_completed?: boolean
+}
+
+export interface NewConsultationPayload {
+  patient_nbr?: number
+  race?: string
+  gender?: string
+  age?: string
+  hospital_id: number
+  admission_type_id?: number
+  admission_source_id?: number
+  reason?: string
 }
 
 export type TransferStatus = 'Pending' | 'Approved' | 'Rejected' | 'Completed'
@@ -192,6 +207,7 @@ export interface WardDoctorDashboard {
     total_patients: number
     new_admissions_today: number
     pending_discharges: number
+    pending_follow_ups: number
   }
   patients: {
     encounter_id: number

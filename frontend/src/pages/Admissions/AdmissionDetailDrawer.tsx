@@ -8,6 +8,7 @@ import {
   useDischargePatient,
   useUpdateAdmissionStatus,
   useUpdateClinicalNotes,
+  useUpdateFollowUp,
 } from '@/hooks/useAdmissions'
 import type { AdmissionStatus } from '@/types'
 
@@ -24,13 +25,16 @@ export function AdmissionDetailDrawer({ encounterId, onClose, canEdit }: Admissi
   const updateStatus = useUpdateAdmissionStatus()
   const updateNotes = useUpdateClinicalNotes()
   const dischargePatient = useDischargePatient()
+  const updateFollowUp = useUpdateFollowUp()
 
   const [notes, setNotes] = useState('')
   const [dischargeSummary, setDischargeSummary] = useState('')
+  const [followUpDate, setFollowUpDate] = useState('')
 
   useEffect(() => {
     setNotes(admission?.clinical_notes ?? '')
     setDischargeSummary(admission?.discharge_summary ?? '')
+    setFollowUpDate(admission?.follow_up_date ?? '')
   }, [admission])
 
   if (encounterId === null) return null
@@ -122,10 +126,23 @@ export function AdmissionDetailDrawer({ encounterId, onClose, canEdit }: Admissi
                   placeholder="Discharge summary…"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
                 />
+                <label className="mt-2 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Follow-up date (optional)
+                </label>
+                <input
+                  type="date"
+                  value={followUpDate}
+                  onChange={(e) => setFollowUpDate(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                />
                 <button
                   onClick={() =>
                     dischargeSummary.trim() &&
-                    dischargePatient.mutate({ encounterId: admission.encounter_id, dischargeSummary })
+                    dischargePatient.mutate({
+                      encounterId: admission.encounter_id,
+                      dischargeSummary,
+                      followUpDate: followUpDate || null,
+                    })
                   }
                   disabled={dischargePatient.isPending || !dischargeSummary.trim()}
                   className="mt-2 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-60"
@@ -139,6 +156,46 @@ export function AdmissionDetailDrawer({ encounterId, onClose, canEdit }: Admissi
               <div>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Discharge Summary</h3>
                 <p className="whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{admission.discharge_summary}</p>
+              </div>
+            )}
+
+            {admission.status === 'Discharged' && (
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Follow-up</h3>
+                {canEdit ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                    />
+                    <button
+                      onClick={() =>
+                        updateFollowUp.mutate({ encounterId: admission.encounter_id, followUpDate: followUpDate || null })
+                      }
+                      disabled={updateFollowUp.isPending}
+                      className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                      Save
+                    </button>
+                    {admission.follow_up_date && !admission.follow_up_completed && (
+                      <button
+                        onClick={() => updateFollowUp.mutate({ encounterId: admission.encounter_id, followUpCompleted: true })}
+                        disabled={updateFollowUp.isPending}
+                        className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                      >
+                        Mark done
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {admission.follow_up_date
+                      ? `${format(new Date(admission.follow_up_date), 'MMM d, yyyy')}${admission.follow_up_completed ? ' (done)' : ''}`
+                      : 'No follow-up scheduled.'}
+                  </p>
+                )}
               </div>
             )}
           </div>

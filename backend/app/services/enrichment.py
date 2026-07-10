@@ -56,6 +56,8 @@ def serialize_admission(db: Session, admission: Admission) -> dict:
         "diabetesMed": record.diabetesMed if record else None,
         "clinical_notes": record.clinical_notes if record else None,
         "discharge_summary": record.discharge_summary if record else None,
+        "follow_up_date": record.follow_up_date if record else None,
+        "follow_up_completed": record.follow_up_completed if record else False,
     }
 
 

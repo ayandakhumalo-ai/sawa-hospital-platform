@@ -47,6 +47,32 @@ def notify_admission(db: Session, encounter_id: int, patient_nbr: int, hospital_
     )
 
 
+def notify_consultation(db: Session, encounter_id: int, patient_nbr: int, hospital_id: Optional[int], commit: bool = True) -> Notification:
+    return create_notification(
+        db,
+        title="New Consultation",
+        message=f"Patient {patient_nbr} (encounter {encounter_id}) was registered and is waiting for a bed.",
+        notif_type="consultation",
+        recipient_role=UserRole.bed_manager,
+        hospital_id=hospital_id,
+        related_encounter_id=encounter_id,
+        commit=commit,
+    )
+
+
+def notify_follow_up_due(db: Session, encounter_id: int, patient_nbr: int, hospital_id: Optional[int], commit: bool = True) -> Notification:
+    return create_notification(
+        db,
+        title="Follow-up Due",
+        message=f"Patient {patient_nbr} (encounter {encounter_id}) has a follow-up due.",
+        notif_type="follow_up_due",
+        recipient_role=UserRole.ward_doctor,
+        hospital_id=hospital_id,
+        related_encounter_id=encounter_id,
+        commit=commit,
+    )
+
+
 def notify_discharge(db: Session, encounter_id: int, patient_nbr: int, hospital_id: Optional[int], commit: bool = True) -> Notification:
     return create_notification(
         db,

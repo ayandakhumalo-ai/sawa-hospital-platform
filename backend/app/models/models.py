@@ -202,6 +202,8 @@ class ClinicalRecord(Base):
     diabetesMed: Mapped[Optional[str]] = mapped_column(String(10))
     clinical_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     discharge_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    follow_up_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    follow_up_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     admission: Mapped["Admission"] = relationship(back_populates="clinical_record")
 

@@ -1,0 +1,104 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=0.65in,top=0.55in]{geometry}
+\usepackage{times}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\setlist{noitemsep, topsep=1pt, parsep=0pt, partopsep=0pt, leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{4pt}{1pt}
+\titleformat{\section}{\normalfont\bfseries}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalfont\bfseries}{\thesubsection}{0.5em}{}
+\hypersetup{colorlinks=true, urlcolor=blue, linkcolor=black}
+\pagenumbering{gobble}
+\setlength{\parskip}{1.5pt}
+\setlength{\parindent}{0pt}
+
+\title{\vspace{-2.0cm}\textbf{\large SAWA Smart Hospital Coordination Platform}\\[1pt]
+\normalsize Solution Report}
+\author{\small GROUP 3}
+\date{\small July 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.6cm}
+
+\section*{1. Problem \& Approach}
+Hospitals within a health group each run their own patient records system, but no shared layer exists for
+operational coordination - bed availability, cross-hospital admissions, and inter-facility transfers. SAWA
+addresses this gap as a coordination layer that sits \emph{alongside} existing EMRs rather than replacing them:
+it centralizes bed status, admission workflow, transfers, and executive reporting across a simulated three-hospital
+group (SAWA Central, East, and North). Real clinical data is sourced from the public UCI \emph{Diabetes
+130-US Hospitals (1999--2008)} dataset (101{,}766 encounters, 71{,}518 unique patients) via a purpose-built
+CSV import service -- no synthetic patient records were generated.
+
+\section*{2. Architecture}
+The system is a full-stack, two-tier application built entirely on free and open-source components:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Layer} & \textbf{Stack} \\
+\midrule
+Backend API & FastAPI, SQLAlchemy 2.0, PostgreSQL, Pydantic v2 \\
+Auth & JWT (python-jose) + bcrypt (passlib), role-based guards \\
+Data import & pandas-driven bulk ingest with department/ward heuristics \\
+Reporting & reportlab (PDF), openpyxl (Excel) \\
+Frontend & React 18, TypeScript, Vite, Tailwind CSS \\
+Client state & TanStack Query (server cache), Zustand (auth/theme) \\
+Visualization & Recharts \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The backend exposes a versionless REST API under \texttt{/api}, organized into per-resource routers
+(hospitals, departments, wards, beds, patients, admissions, transfers, notifications, dashboards, reports,
+search, lookups). The frontend consumes this API exclusively through a typed service layer, keeping the
+UI decoupled from transport details. This separation, combined with an empty placeholder package
+(\texttt{app/services/ai/}), means predictive/AI modules can be added later as new endpoints without
+touching existing code -- fulfilling the requirement to stay AI-ready without implementing AI now.
+
+\section*{3. Data Model}
+Core entities: \textbf{Hospitals} $\to$ \textbf{Departments} $\to$ \textbf{Wards} $\to$ \textbf{Beds}, and
+\textbf{Patients} $\to$ \textbf{Admissions} $\to$ \textbf{Clinical Records}, with \textbf{Bed Assignments}
+linking admissions to physical beds and \textbf{Transfers} / \textbf{Notifications} capturing cross-hospital
+events. Each of the three hospitals is seeded with five departments (Emergency, Internal Medicine, Cardiology,
+Surgery, Pediatrics), one ward per department, and beds sized to ward capacity (424 beds total).
+
+During import, each patient is assigned to one of the three hospitals at random (held constant across their
+encounters); a department/ward is inferred per encounter from admission type, age bracket, and ICD-9 diagnosis
+code range. Since the source dataset has no live admission state, the bulk of encounters are synthesized as
+historical (\emph{Discharged}) records with realistic admission/discharge dates, while a small recent slice is
+kept \emph{Waiting} or \emph{Admitted} -- consuming real, currently-available beds -- so the dashboards reflect
+a believable live snapshot rather than an unbounded historical dump.
+
+\section*{4. Key Features}
+\begin{itemize}
+\item \textbf{Authentication \& RBAC}: four roles (Administrator, Bed Manager, Ward Doctor, Head of Quality),
+each redirected to a tailored dashboard after login; Forgot Password / Profile pages included.
+\item \textbf{Bed Manager Dashboard}: live occupancy summary cards, bed-status/hospital/ward charts, current
+admissions and transfers tables.
+\item \textbf{Ward Doctor Dashboard \& Patient Records}: per-patient demographics, diagnosis, labs, medication,
+editable clinical notes, and discharge workflow (Waiting $\to$ Admitted $\to$ Discharged, with automatic
+bed assignment/release).
+\item \textbf{Head of Quality Dashboard}: KPIs (occupancy \%, average length of stay, readmission rate,
+transfers) with monthly trend and hospital-comparison charts, and PDF/Excel export.
+\item \textbf{Administrator Console}: management of hospitals, departments, wards, beds, and users.
+\item \textbf{Cross-cutting}: global search (patient/encounter/hospital/ward/bed), automatic notifications on
+admission, discharge, bed availability, and transfer events, and full dark-mode support.
+\end{itemize}
+
+\section*{5. Engineering Notes \& Conclusion}
+The API and UI were developed in parallel against a shared contract and reconciled through direct verification
+of live responses rather than assuming the written spec was followed, which surfaced and fixed naming/enum
+mismatches before integration. All dependencies are free and open-source; no paid third-party services are used
+anywhere (e.g., password-reset issues a server-side token rather than calling a paid email API). The codebase
+favours small, single-responsibility routers/services and typed contracts on both sides, giving a clean handoff
+point for future AI/predictive features without structural rework. SAWA delivers a working, end-to-end
+coordination layer -- real dataset, real database, real authentication and workflow logic -- validated by
+exercising the full admission lifecycle and every dashboard/report against the live API.
+
+\end{document}

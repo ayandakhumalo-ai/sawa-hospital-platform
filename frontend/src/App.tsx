@@ -24,7 +24,7 @@ import Settings from '@/pages/Settings/Settings'
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
         <Routes>
           <Route path="/login" element={<Login />} />

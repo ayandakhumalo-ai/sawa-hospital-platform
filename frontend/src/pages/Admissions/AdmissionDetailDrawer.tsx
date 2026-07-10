@@ -10,6 +10,8 @@ import {
   useUpdateClinicalNotes,
   useUpdateFollowUp,
 } from '@/hooks/useAdmissions'
+import { useCreateTransfer } from '@/hooks/useTransfers'
+import { useHospitals } from '@/hooks/useHospitals'
 import type { AdmissionStatus } from '@/types'
 
 const STATUS_OPTIONS: AdmissionStatus[] = ['Waiting', 'Admitted', 'Discharged']
@@ -26,15 +28,21 @@ export function AdmissionDetailDrawer({ encounterId, onClose, canEdit }: Admissi
   const updateNotes = useUpdateClinicalNotes()
   const dischargePatient = useDischargePatient()
   const updateFollowUp = useUpdateFollowUp()
+  const createTransfer = useCreateTransfer()
+  const { data: hospitals } = useHospitals()
 
   const [notes, setNotes] = useState('')
   const [dischargeSummary, setDischargeSummary] = useState('')
   const [followUpDate, setFollowUpDate] = useState('')
+  const [transferHospitalId, setTransferHospitalId] = useState('')
+  const [transferReason, setTransferReason] = useState('')
 
   useEffect(() => {
     setNotes(admission?.clinical_notes ?? '')
     setDischargeSummary(admission?.discharge_summary ?? '')
     setFollowUpDate(admission?.follow_up_date ?? '')
+    setTransferHospitalId('')
+    setTransferReason('')
   }, [admission])
 
   if (encounterId === null) return null
@@ -148,6 +156,53 @@ export function AdmissionDetailDrawer({ encounterId, onClose, canEdit }: Admissi
                   className="mt-2 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-60"
                 >
                   Discharge Patient
+                </button>
+              </div>
+            )}
+
+            {canEdit && admission.status === 'Admitted' && (
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Transfer to Another Hospital
+                </h3>
+                <select
+                  value={transferHospitalId}
+                  onChange={(e) => setTransferHospitalId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                >
+                  <option value="">Select destination hospital…</option>
+                  {hospitals
+                    ?.filter((h) => h.id !== admission.hospital_id)
+                    .map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name}
+                      </option>
+                    ))}
+                </select>
+                <textarea
+                  value={transferReason}
+                  onChange={(e) => setTransferReason(e.target.value)}
+                  rows={2}
+                  placeholder="Reason for transfer…"
+                  className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                />
+                <button
+                  onClick={() =>
+                    transferHospitalId &&
+                    transferReason.trim() &&
+                    admission.hospital_id &&
+                    createTransfer.mutate({
+                      patient_nbr: admission.patient_nbr,
+                      encounter_id: admission.encounter_id,
+                      source_hospital_id: admission.hospital_id,
+                      destination_hospital_id: Number(transferHospitalId),
+                      reason: transferReason,
+                    })
+                  }
+                  disabled={createTransfer.isPending || !transferHospitalId || !transferReason.trim()}
+                  className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
+                >
+                  Transfer Patient
                 </button>
               </div>
             )}

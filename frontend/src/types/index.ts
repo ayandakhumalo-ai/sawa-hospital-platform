@@ -65,6 +65,7 @@ export interface Patient {
   hospital?: string
   ward?: string
   admissions?: PatientAdmissionSummary[]
+  high_readmission_risk?: boolean
 }
 
 export interface PatientAdmissionSummary {

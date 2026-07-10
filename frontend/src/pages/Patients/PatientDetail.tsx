@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react'
 import { usePatient } from '@/hooks/usePatients'
 import { PageSpinner } from '@/components/common/LoadingSpinner'
 import { EmptyState } from '@/components/common/EmptyState'
-import { AdmissionStatusBadge } from '@/components/common'
+import { AdmissionStatusBadge, Badge } from '@/components/common'
 import type { PatientAdmissionSummary } from '@/types'
 
 function AdmissionCard({ admission }: { admission: PatientAdmissionSummary }) {
@@ -103,7 +103,14 @@ export default function PatientDetail() {
       </Link>
 
       <div className="rounded-xl bg-white p-6 shadow-soft ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700">
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Patient {patient.patient_nbr}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Patient {patient.patient_nbr}</h1>
+          {patient.high_readmission_risk && (
+            <Badge tone="red">
+              <AlertTriangle size={12} /> High readmission risk
+            </Badge>
+          )}
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <p><span className="text-slate-500 dark:text-slate-400">Race:</span> {patient.race ?? '—'}</p>
           <p><span className="text-slate-500 dark:text-slate-400">Gender:</span> {patient.gender ?? '—'}</p>

@@ -261,6 +261,7 @@ class PatientRead(BaseModel):
     ward_id: Optional[int] = None
     ward: Optional[str] = None
     created_at: datetime
+    high_readmission_risk: bool = False
 
 
 class PatientDetailRead(PatientRead):

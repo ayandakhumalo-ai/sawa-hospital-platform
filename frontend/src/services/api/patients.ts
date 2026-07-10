@@ -5,6 +5,7 @@ export interface PatientsListParams {
   hospital_id?: number
   ward_id?: number
   search?: string
+  high_readmission_risk_only?: boolean
   page?: number
   page_size?: number
 }

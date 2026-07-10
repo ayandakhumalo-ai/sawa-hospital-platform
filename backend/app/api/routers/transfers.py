@@ -1,4 +1,8 @@
-"""Inter-hospital transfer requests. Creating a transfer creates a Notification."""
+"""Inter-hospital transfer requests. Creating a transfer creates a Notification
+and, if it references an active admission, discharges that admission at the
+source hospital and releases its bed -- a patient can't be simultaneously
+admitted at the source and transferred out."""
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -6,8 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import require_role
 from app.db.base import get_db
-from app.models.models import Hospital, Transfer, TransferStatus, UserRole
+from app.models.models import Admission, AdmissionStatus, Hospital, Transfer, TransferStatus, UserRole
 from app.schemas.schemas import TransferCreate, TransferRead, TransferStatusUpdate
+from app.services.bed_service import release_active_bed
 from app.services.notification_service import notify_transfer_created
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])
@@ -52,11 +57,19 @@ def list_transfers(
     "",
     response_model=TransferRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_role(UserRole.bed_manager))],
+    dependencies=[Depends(require_role(UserRole.bed_manager, UserRole.ward_doctor))],
 )
 def create_transfer(payload: TransferCreate, db: Session = Depends(get_db)):
     transfer = Transfer(**payload.model_dump())
     db.add(transfer)
+
+    if transfer.encounter_id is not None:
+        admission = db.get(Admission, transfer.encounter_id)
+        if admission and admission.status == AdmissionStatus.Admitted:
+            release_active_bed(db, admission.encounter_id)
+            admission.status = AdmissionStatus.Discharged
+            admission.discharge_date = datetime.now(timezone.utc)
+
     db.commit()
     db.refresh(transfer)
     notify_transfer_created(

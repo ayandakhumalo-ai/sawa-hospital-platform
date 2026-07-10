@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Users2 } from 'lucide-react'
-import { DataTable } from '@/components/common'
+import { Users2, AlertTriangle } from 'lucide-react'
+import { DataTable, Badge } from '@/components/common'
 import { EmptyState } from '@/components/common/EmptyState'
 import { usePatients } from '@/hooks/usePatients'
 import { useHospitals } from '@/hooks/useHospitals'
@@ -16,6 +16,7 @@ export default function PatientsList() {
   const [search, setSearch] = useState('')
   const [hospitalId, setHospitalId] = useState<string>(searchParams.get('hospital_id') ?? '')
   const [wardId, setWardId] = useState<string>('')
+  const [highRiskOnly, setHighRiskOnly] = useState(false)
 
   const { data: hospitals } = useHospitals()
   const { data: wards } = useWards(hospitalId ? { hospital_id: Number(hospitalId) } : undefined)
@@ -26,6 +27,7 @@ export default function PatientsList() {
     search: search || undefined,
     hospital_id: hospitalId ? Number(hospitalId) : undefined,
     ward_id: wardId ? Number(wardId) : undefined,
+    high_readmission_risk_only: highRiskOnly || undefined,
   })
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
@@ -79,6 +81,17 @@ export default function PatientsList() {
             </option>
           ))}
         </select>
+        <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-600 dark:text-slate-200">
+          <input
+            type="checkbox"
+            checked={highRiskOnly}
+            onChange={(e) => {
+              setHighRiskOnly(e.target.checked)
+              setPage(1)
+            }}
+          />
+          High readmission risk only
+        </label>
       </div>
 
       {!isLoading && data && data.items.length === 0 ? (
@@ -93,6 +106,18 @@ export default function PatientsList() {
             { key: 'age', header: 'Age', render: (r) => r.age ?? '—' },
             { key: 'hospital', header: 'Hospital', render: (r) => r.hospital ?? '—' },
             { key: 'ward', header: 'Ward', render: (r) => r.ward ?? '—' },
+            {
+              key: 'high_readmission_risk',
+              header: 'Readmission Risk',
+              render: (r) =>
+                r.high_readmission_risk ? (
+                  <Badge tone="red">
+                    <AlertTriangle size={12} /> High
+                  </Badge>
+                ) : (
+                  <span className="text-slate-400">—</span>
+                ),
+            },
           ]}
           data={data?.items ?? []}
           rowKey={(r) => r.patient_nbr}

@@ -1,10 +1,25 @@
 """Builds the frontend-facing flattened read models (resolved hospital/ward/bed
 names, flattened clinical fields) shared by the patients/admissions/transfers routers."""
-from typing import Optional
+from typing import Iterable, Optional, Set
 
 from sqlalchemy.orm import Session
 
 from app.models.models import Admission, Bed, BedAssignment, Patient, Ward
+
+
+def high_readmission_risk_patient_nbrs(db: Session, patient_nbrs: Iterable[int]) -> Set[int]:
+    """A patient is flagged high-risk if any of their past admissions was a
+    readmission within 30 days (the dataset's own 'readmitted' indicator)."""
+    patient_nbrs = list(patient_nbrs)
+    if not patient_nbrs:
+        return set()
+    rows = (
+        db.query(Admission.patient_nbr)
+        .filter(Admission.patient_nbr.in_(patient_nbrs), Admission.readmitted == "<30")
+        .distinct()
+        .all()
+    )
+    return {r[0] for r in rows}
 
 
 def _current_ward_and_bed(db: Session, encounter_id: int) -> tuple[Optional[str], Optional[str]]:
@@ -61,7 +76,7 @@ def serialize_admission(db: Session, admission: Admission) -> dict:
     }
 
 
-def serialize_patient(patient: Patient) -> dict:
+def serialize_patient(patient: Patient, high_risk: bool = False) -> dict:
     return {
         "patient_nbr": patient.patient_nbr,
         "race": patient.race,
@@ -72,4 +87,5 @@ def serialize_patient(patient: Patient) -> dict:
         "ward_id": patient.ward_id,
         "ward": patient.ward.name if patient.ward else None,
         "created_at": patient.created_at,
+        "high_readmission_risk": high_risk,
     }

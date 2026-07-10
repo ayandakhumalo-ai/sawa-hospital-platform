@@ -16,6 +16,8 @@ export function useCreateTransfer() {
     mutationFn: (payload: CreateTransferPayload) => transfersApi.create(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY })
+      qc.invalidateQueries({ queryKey: ['admissions'] })
+      qc.invalidateQueries({ queryKey: ['beds'] })
       toast.success('Transfer created')
     },
     onError: () => toast.error('Failed to create transfer'),

@@ -33,23 +33,10 @@ from app.schemas.schemas import (
     Page,
 )
 from app.services.enrichment import serialize_admission
+from app.services.bed_service import release_active_bed
 from app.services.notification_service import notify_admission, notify_consultation, notify_discharge, notify_follow_up_due
 
 router = APIRouter(prefix="/admissions", tags=["admissions"])
-
-
-def _release_active_bed(db: Session, encounter_id: int) -> None:
-    active_assignment = (
-        db.query(BedAssignment)
-        .filter(BedAssignment.encounter_id == encounter_id, BedAssignment.status == BedAssignmentStatus.Active)
-        .first()
-    )
-    if active_assignment:
-        active_assignment.status = BedAssignmentStatus.Released
-        active_assignment.released_at = datetime.now(timezone.utc)
-        bed = db.get(Bed, active_assignment.bed_id)
-        if bed:
-            bed.status = BedStatus.Available
 
 
 @router.post(
@@ -250,7 +237,7 @@ def update_admission_status(encounter_id: int, payload: AdmissionStatusUpdate, w
         return AdmissionRead(**serialize_admission(db, admission))
 
     if old_status == AdmissionStatus.Admitted and new_status == AdmissionStatus.Discharged:
-        _release_active_bed(db, admission.encounter_id)
+        release_active_bed(db, admission.encounter_id)
 
         admission.status = AdmissionStatus.Discharged
         admission.discharge_date = datetime.now(timezone.utc)
@@ -310,7 +297,7 @@ def update_discharge_summary(encounter_id: int, payload: DischargeUpdate, db: Se
     was_admitted = admission.status == AdmissionStatus.Admitted
     if admission.status != AdmissionStatus.Discharged:
         if was_admitted:
-            _release_active_bed(db, encounter_id)
+            release_active_bed(db, encounter_id)
         admission.status = AdmissionStatus.Discharged
         admission.discharge_date = datetime.now(timezone.utc)
 
